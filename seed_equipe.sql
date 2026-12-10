@@ -1,0 +1,31 @@
+-- Pré-cadastro da equipe (rode depois do schema.sql)
+update users set nome = 'Rafael Valverde Fonseca' where cpf = '02094396533';
+insert into users (cpf, nome) values
+  ('97688010500', 'Antonio Carlos de Jesus Pereira (Café)'),
+  ('05393799560', 'Ariedson de Castro Santos'),
+  ('09414052577', 'Carla da Silva Queiroz'),
+  ('03671042532', 'Diego Costa Barbosa'),
+  ('05392928501', 'Gilberto de Freitas Souza'),
+  ('07751024585', 'Joilton da Mota Firmo'),
+  ('97636657520', 'Marcos Paulo de Queiroz'),
+  ('06996440548', 'Marinado de Carvalho de Lima'),
+  ('07810820567', 'Marinelson de Jesus Perereira (Tchuco)'),
+  ('96115050510', 'Mauricio Chagas de Souza'),
+  ('08325191546', 'Rai da Paixao Santos Cupertino'),
+  ('12160837547', 'Ranison de Jesus Lima'),
+  ('06094598563', 'Robson Pierre Santana de Jesus (Binho)'),
+  ('02011138566', 'Ronni Von Anunciacao de Oliviera'),
+  ('07759892586', 'Sandoval Lima da Silva'),
+  ('06808163561', 'Tiago Anderson O. Santos'),
+  ('07393220520', 'Vandeilson da Silva Queiroz'),
+  ('86070083580', 'Vinicius Ferreira de Jesus'),
+  ('86714516584', 'Welberson Pereira de Souza Queiroz'),
+  ('08394241590', 'Willian Araujo Jesus'),
+  ('10335663575', 'Ramon Souza Silva'),
+  ('03604413516', 'Renato Felipe dos Santos'),
+  ('04114306536', 'Ronaldo Oliveira Santos Miranda'),
+  ('08585254530', 'Emanuel Azevedo Cerqueira Santos'),
+  ('09094761521', 'Tiago da Cruz Santos'),
+  ('12910850846', 'Joel Barreto Mota'),
+  ('06560993566', 'Jose Aires das Merces de Jesus')
+on conflict (cpf) do nothing;

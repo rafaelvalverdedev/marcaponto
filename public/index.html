@@ -1,0 +1,68 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ponto</title><link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icon.svg">
+<meta name="theme-color" content="#0a5c73"><meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{--bg:#eef2f4;--sf:#fff;--ink:#14222c;--mut:#5c6b75;--ac:#0a5c73;--ok:#2e7d4f;--ln:#d5dde2}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1a20;--sf:#172830;--ink:#e6eef2;--mut:#93a4ae;--ac:#4fb6d1;--ok:#6cc58f;--ln:#27404b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:520px;margin:0 auto;padding:16px}
+h1{font-size:1.4rem;margin:8px 0 16px}
+input,select,button{width:100%;font:inherit;padding:14px;margin:6px 0;border-radius:10px;border:1px solid var(--ln);background:var(--sf);color:var(--ink)}
+button{background:var(--ac);color:#fff;border:0;font-weight:600}button:disabled{opacity:.5}
+button.sec{background:transparent;color:var(--ac);border:1px solid var(--ac)}
+nav{display:flex;gap:6px;margin-bottom:12px}nav button{margin:0;padding:10px;background:var(--sf);color:var(--ink);border:1px solid var(--ln)}nav button.on{background:var(--ac);color:#fff}
+.clock{font-size:3.4rem;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;margin:12px 0}
+.row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--ln)}.row b{font-variant-numeric:tabular-nums}.done b{color:var(--ok)}.row span{color:var(--mut)}
+.err{color:#c0392b;min-height:1.4em}small{color:var(--mut)}
+.tbl{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.9rem}th,td{padding:8px 6px;text-align:center;border-bottom:1px solid var(--ln)}th{color:var(--mut);font-weight:500}
+.bar{display:flex;gap:6px;align-items:center}.bar button{width:56px;margin:0}.bar b{flex:1;text-align:center}
+.usr{padding:10px 0;border-bottom:1px solid var(--ln)}.usr div{display:flex;gap:6px}.usr button{padding:8px;font-size:.85rem;margin:4px 0}
+</style></head><body><main id="app"></main>
+<script>
+const $=s=>document.querySelector(s),app=$('#app');
+let tk=localStorage.tk,me=JSON.parse(localStorage.me||'null'),mode='sem',off=0,alvo='';
+const LAB={entrada:'Chegada',saida_almoco:'Saída para o almoço',volta_almoco:'Volta do almoço',saida:'Saída do expediente'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const fmt=m=>Math.floor(m/60)+'h'+String(m%60).padStart(2,'0');
+const iso=d=>d.toISOString().slice(0,10),br=s=>s.slice(8)+'/'+s.slice(5,7);
+async function api(p,o={}){const r=await fetch('/api'+p,{...o,headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk}});
+ const j=await r.json().catch(()=>({}));if(r.status===401&&tk){sair();throw new Error(j.detail)}
+ if(!r.ok)throw new Error(typeof j.detail==='string'?j.detail:'Dados inválidos');return j}
+function sair(){localStorage.clear();tk=me=null;telaLogin()}
+function telaLogin(){app.innerHTML=`<h1>Ponto eletrônico</h1><input id=c placeholder="CPF" inputmode=numeric autocomplete=username>
+<input id=p type=password placeholder="PIN de 4 a 6 dígitos" inputmode=numeric autocomplete=current-password>
+<button id=go>Entrar</button><p class=err id=e></p><small>No primeiro acesso, o PIN que você digitar passa a ser o seu.</small>`;
+ $('#go').onclick=async()=>{try{const j=await api('/login',{method:'POST',body:JSON.stringify({cpf:$('#c').value,pin:$('#p').value})});
+ tk=localStorage.tk=j.token;me=j;localStorage.me=JSON.stringify(j);telaApp('reg')}catch(x){$('#e').textContent=x.message}}}
+function telaApp(t){const g=me.role==='gestor';
+ app.innerHTML=`<nav><button data-t=reg>Registrar</button><button data-t=rel>Relatório</button>${g?'<button data-t=eq>Equipe</button>':''}<button data-t=sair>Sair</button></nav><div id=v></div>`;
+ document.querySelectorAll('nav button').forEach(b=>{if(b.dataset.t===t)b.className='on';b.onclick=()=>b.dataset.t==='sair'?sair():telaApp(b.dataset.t)});
+ ({reg:tReg,rel:tRel,eq:tEq})[t]()}
+async function tReg(){const v=$('#v');const h=await api('/hoje');const by=Object.fromEntries(h.registros.map(r=>[r.tipo,r.ts]));
+ v.innerHTML=`<p>Olá, ${esc(me.nome.split(' ')[0])}.</p><div class=clock id=rl></div>`+Object.keys(LAB).map(k=>`<div class="row ${by[k]?'done':''}"><span>${LAB[k]}</span><b>${by[k]?new Date(by[k]).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Bahia'}):'--:--'}</b></div>`).join('')+
+ (h.proximo?`<button id=bt style="margin-top:16px">Registrar: ${LAB[h.proximo]}</button><p class=err id=e></p>`:'<p>Os 4 registros de hoje estão completos.</p>');
+ const tick=()=>{const r=$('#rl');if(r)r.textContent=new Date().toLocaleTimeString('pt-BR',{timeZone:'America/Bahia'});else clearInterval(iv)};tick();const iv=setInterval(tick,1000);
+ if(h.proximo)$('#bt').onclick=async e=>{e.target.disabled=true;try{await api('/ponto',{method:'POST'});tReg()}catch(x){$('#e').textContent=x.message;e.target.disabled=false}}}
+function faixa(){const d=new Date();d.setHours(12);
+ if(mode==='sem'){d.setDate(d.getDate()-(d.getDay()+6)%7+off*7);const b=new Date(d);b.setDate(b.getDate()+6);return[iso(d),iso(b)]}
+ d.setDate(1);d.setMonth(d.getMonth()+off);return[iso(d),iso(new Date(d.getFullYear(),d.getMonth()+1,0,12))]}
+async function tRel(){const v=$('#v');let us=[];if(me.role==='gestor')us=await api('/usuarios');
+ v.innerHTML=(us.length?`<select id=al><option value="">Meus registros</option>${us.map(u=>`<option value=${u.cpf}>${esc(u.nome)}</option>`).join('')}</select>`:'')+
+ `<select id=md><option value=sem>Semana</option><option value=mes>Mês</option></select><div class=bar><button class=sec id=pv>‹</button><b id=pr></b><button class=sec id=nx>›</button></div><div id=rs></div>`;
+ if($('#al'))$('#al').value=alvo;$('#md').value=mode;
+ const go=async()=>{const[a,b]=faixa();$('#pr').textContent=br(a)+' a '+br(b);
+  const r=await api(`/relatorio?inicio=${a}&fim=${b}${alvo?'&cpf='+alvo:''}`);
+  $('#rs').innerHTML=r.dias.length?`<div class=tbl><table><tr><th>Dia<th>Chegada<th>Almoço<th>Volta<th>Saída<th>Horas</tr>${r.dias.map(d=>`<tr><td>${br(d.dia)}<td>${d.entrada||'-'}<td>${d.saida_almoco||'-'}<td>${d.volta_almoco||'-'}<td>${d.saida||'-'}<td>${fmt(d.minutos)}</tr>`).join('')}</table></div><p><b>Total: ${fmt(r.total)}</b></p>`:'<p>Nenhum registro neste período.</p>'};
+ $('#pv').onclick=()=>{off--;go()};$('#nx').onclick=()=>{off++;go()};
+ $('#md').onchange=e=>{mode=e.target.value;off=0;go()};if($('#al'))$('#al').onchange=e=>{alvo=e.target.value;go()};go()}
+async function tEq(){const v=$('#v');const us=await api('/usuarios');
+ v.innerHTML=`<input id=nc placeholder="CPF" inputmode=numeric><input id=nn placeholder="Nome"><select id=nr><option value=funcionario>Funcionário</option><option value=gestor>Gestor</option></select><button id=ad>Cadastrar</button><p class=err id=e></p>`+
+ us.map(u=>`<div class=usr><b>${esc(u.nome)}</b> <small>${u.cpf} · ${u.role}${u.ativo?'':' · inativo'}</small><div><button class=sec data-r="${u.cpf}">Redefinir PIN</button><button class=sec data-a="${u.cpf}">${u.ativo?'Desativar':'Reativar'}</button></div></div>`).join('');
+ const post=(p,b)=>api(p,{method:'POST',body:b&&JSON.stringify(b)}).then(tEq).catch(x=>$('#e').textContent=x.message);
+ $('#ad').onclick=()=>post('/usuarios',{cpf:$('#nc').value,nome:$('#nn').value,role:$('#nr').value});
+ v.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>confirm('Redefinir o PIN? A pessoa cria um novo no próximo acesso.')&&post(`/usuarios/${b.dataset.r}/reset-pin`));
+ v.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const u=us.find(x=>x.cpf===b.dataset.a);post('/usuarios',{...u,ativo:!u.ativo})})}
+if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js');
+tk?telaApp('reg'):telaLogin();
+</script></body></html>
